@@ -1,0 +1,12 @@
+{
+  "name": "yt-taskbar-player",
+  "version": "1.0.0",
+  "description": "Tiny YouTube player that lives in the taskbar",
+  "main": "main.js",
+  "scripts": {
+    "start": "set \"ELECTRON_RUN_AS_NODE=\" && electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}

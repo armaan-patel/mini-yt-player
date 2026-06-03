@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskbar YouTube Player</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 32px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo svg { width: 40px; height: 40px; }
+
+        .logo h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .logo span { color: #ff0000; }
+
+        .card {
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 16px;
+            padding: 28px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .card label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            flex: 1;
+            padding: 11px 14px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s;
+        }
+
+        input::placeholder { color: #555; }
+        input:focus { border-color: #ff0000; }
+
+        button {
+            padding: 11px 18px;
+            background: #ff0000;
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.15s, transform 0.1s;
+            letter-spacing: 0.02em;
+        }
+
+        button:hover { background: #e00000; }
+        button:active { transform: scale(0.97); }
+
+        .status {
+            margin-top: 14px;
+            font-size: 12px;
+            color: #666;
+            min-height: 18px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .status.ok { color: #4caf50; }
+        .status.err { color: #f44336; }
+
+        .hint {
+            font-size: 12px;
+            color: #444;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .hint a {
+            color: #666;
+            text-decoration: none;
+        }
+
+        .now-playing {
+            display: none;
+            background: #1a1a1a;
+            border: 1px solid #2a2a2a;
+            border-radius: 12px;
+            padding: 14px 20px;
+            width: 100%;
+            max-width: 480px;
+            font-size: 13px;
+            color: #888;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .now-playing.visible { display: flex; }
+
+        .pulse {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff0000;
+            animation: pulse 1.2s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.7); }
+        }
+
+        .now-playing .title {
+            color: #ccc;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="logo">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="40" height="40" rx="10" fill="#ff0000"/>
+            <path d="M16 13L29 20L16 27V13Z" fill="white"/>
+        </svg>
+        <h1>Taskbar <span>YouTube</span></h1>
+    </div>
+
+    <div class="card">
+        <label>YouTube URL</label>
+        <div class="input-row">
+            <input type="text" id="url" placeholder="https://www.youtube.com/watch?v=..." autofocus>
+            <button onclick="sendToTaskbar()">&#9654; Send</button>
+        </div>
+        <div class="status" id="status"></div>
+    </div>
+
+    <div class="now-playing" id="nowPlaying">
+        <div class="pulse"></div>
+        <span>Now playing in mini player &mdash;</span>
+        <span class="title" id="nowTitle"></span>
+    </div>
+
+    <p class="hint">
+        Opens a tiny player in the bottom-right corner of your screen.<br>
+        Allow popups if your browser blocks it.
+    </p>
+
+    <script>
+        function extractVideoId(url) {
+            const patterns = [
+                /[?&]v=([^&#\n]+)/,
+                /youtu\.be\/([^?&#\n]+)/,
+                /youtube\.com\/embed\/([^?&#\n]+)/,
+                /youtube\.com\/shorts\/([^?&#\n]+)/,
+                /youtube\.com\/live\/([^?&#\n]+)/,
+            ];
+            for (const p of patterns) {
+                const m = url.match(p);
+                if (m) return m[1];
+            }
+            return null;
+        }
+
+        let playerWindow = null;
+
+        function setStatus(msg, type = '') {
+            const el = document.getElementById('status');
+            el.textContent = msg;
+            el.className = 'status ' + type;
+        }
+
+        function sendToTaskbar() {
+            const url = document.getElementById('url').value.trim();
+
+            if (!url) {
+                setStatus('Paste a YouTube URL first.', 'err');
+                return;
+            }
+
+            const videoId = extractVideoId(url);
+            if (!videoId) {
+                setStatus('Not a valid YouTube URL.', 'err');
+                return;
+            }
+
+            // Taskbar is ~40px tall on Windows; position just above it
+            const w = 320;
+            const h = 180;
+            const left = screen.width - w - 12;
+            const top  = screen.height - h - 52;
+
+            const playerUrl = `player.html?v=${encodeURIComponent(videoId)}`;
+
+            if (playerWindow && !playerWindow.closed) {
+                playerWindow.location.href = playerUrl;
+                playerWindow.focus();
+            } else {
+                playerWindow = window.open(
+                    playerUrl,
+                    'yt-taskbar-player',
+                    `width=${w},height=${h},left=${left},top=${top},` +
+                    `toolbar=no,menubar=no,scrollbars=no,status=no,location=no,resizable=yes`
+                );
+            }
+
+            if (!playerWindow) {
+                setStatus('Popup was blocked — please allow popups for this page.', 'err');
+                return;
+            }
+
+            setStatus('Launched!', 'ok');
+            document.getElementById('nowTitle').textContent = videoId;
+            document.getElementById('nowPlaying').classList.add('visible');
+            document.getElementById('url').value = '';
+
+            setTimeout(() => setStatus(''), 3000);
+        }
+
+        document.getElementById('url').addEventListener('keydown', e => {
+            if (e.key === 'Enter') sendToTaskbar();
+        });
+
+        // Detect if player was closed
+        setInterval(() => {
+            if (playerWindow && playerWindow.closed) {
+                document.getElementById('nowPlaying').classList.remove('visible');
+                playerWindow = null;
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>YouTube Mini</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --titlebar-h: 44px;
+      --toolbar-h:  36px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #000;
+      color: #fff;
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      user-select: none;
+    }
+
+    /* ── Title bar ── */
+    .titlebar {
+      -webkit-app-region: drag;
+      height: var(--titlebar-h);
+      background: #111;
+      border-bottom: 1px solid #1f1f1f;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    .titlebar-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .titlebar-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .titlebar-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #ccc;
+      letter-spacing: 0.02em;
+      line-height: 1;
+    }
+
+    .titlebar-sub {
+      font-size: 9px;
+      color: #555;
+      letter-spacing: 0.01em;
+      line-height: 1;
+    }
+
+    .titlebar-right {
+      -webkit-app-region: no-drag;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .social-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 2px;
+      color: #444;
+      display: flex;
+      align-items: center;
+      transition: color 0.15s;
+      border-radius: 3px;
+    }
+
+    .social-btn:hover { color: #aaa; }
+
+    .ctrl-sep {
+      width: 1px;
+      height: 12px;
+      background: #2a2a2a;
+    }
+
+    .ctrl-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      color: transparent;
+      transition: color 0.15s;
+    }
+
+    .ctrl-btn:hover { color: rgba(0,0,0,0.7); }
+    .ctrl-close    { background: #ff5f57; }
+    .ctrl-minimize { background: #febc2e; }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      -webkit-app-region: no-drag;
+      height: var(--toolbar-h);
+      background: #161616;
+      border-bottom: 1px solid #1f1f1f;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 8px;
+      flex-shrink: 0;
+    }
+
+    #url-input {
+      flex: 1;
+      height: 22px;
+      padding: 0 8px;
+      background: #0d0d0d;
+      border: 1px solid #2a2a2a;
+      border-radius: 5px;
+      color: #eee;
+      font-size: 11px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    #url-input::placeholder { color: #444; }
+    #url-input:focus { border-color: #ff0000; }
+
+    #play-btn {
+      height: 22px;
+      padding: 0 10px;
+      background: #ff0000;
+      border: none;
+      border-radius: 5px;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+
+    #play-btn:hover  { background: #e00000; }
+    #play-btn:disabled { background: #550000; cursor: default; }
+
+    /* ── Player area ── */
+    .player-wrap {
+      flex: 1;
+      background: #000;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+    }
+
+    .state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #444;
+      font-size: 11px;
+      text-align: center;
+      padding: 12px;
+      line-height: 1.5;
+    }
+
+    .state svg { opacity: 0.25; }
+    .state.loading { color: #666; }
+    .state.error   { color: #c44; font-size: 10.5px; }
+
+    .spinner {
+      width: 20px; height: 20px;
+      border: 2px solid #333;
+      border-top-color: #ff0000;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+  <!-- Title bar -->
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <svg width="16" height="16" viewBox="0 0 14 14" fill="none">
+        <rect width="14" height="14" rx="3" fill="#ff0000"/>
+        <path d="M5.5 4L10.5 7L5.5 10V4Z" fill="white"/>
+      </svg>
+      <div class="titlebar-text">
+        <span class="titlebar-title">YouTube Mini</span>
+        <span class="titlebar-sub">made by Armaan Patel</span>
+      </div>
+    </div>
+    <div class="titlebar-right">
+      <!-- GitHub -->
+      <button class="social-btn" title="GitHub" onclick="window.api.openExternal('https://github.com/armaan-patel')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+        </svg>
+      </button>
+      <!-- LinkedIn -->
+      <button class="social-btn" title="LinkedIn" onclick="window.api.openExternal('https://www.linkedin.com/in/armaan-p/')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
+        </svg>
+      </button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn ctrl-close"    title="Close"    onclick="window.api.close()">&#10005;</button>
+      <button class="ctrl-btn ctrl-minimize" title="Minimize" onclick="window.api.minimize()">&#8722;</button>
+    </div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <input id="url-input" type="text" placeholder="Paste YouTube URL and hit Enter&hellip;" spellcheck="false">
+    <button id="play-btn" onclick="play()">&#9654;</button>
+  </div>
+
+  <!-- Player -->
+  <div class="player-wrap" id="player">
+    <div class="state">
+      <svg width="36" height="36" viewBox="0 0 36 36" fill="none">
+        <rect width="36" height="36" rx="7" fill="#ff0000"/>
+        <path d="M13 9L29 18L13 27V9Z" fill="white"/>
+      </svg>
+      Paste a link above
+    </div>
+  </div>
+
+  <script>
+    function extractId(url) {
+      const patterns = [
+        /[?&]v=([^&#\n]+)/,
+        /youtu\.be\/([^?&#\n]+)/,
+        /\/shorts\/([^?&#\n]+)/,
+        /\/live\/([^?&#\n]+)/,
+      ]
+      for (const p of patterns) {
+        const m = url.match(p)
+        if (m) return m[1]
+      }
+      return null
+    }
+
+    function setPlayer(html) {
+      document.getElementById('player').innerHTML = html
+    }
+
+    async function play() {
+      const input = document.getElementById('url-input')
+      const btn   = document.getElementById('play-btn')
+      const url   = input.value.trim()
+      const id    = extractId(url)
+
+      if (!id) {
+        input.style.borderColor = '#ff4444'
+        setTimeout(() => input.style.borderColor = '', 800)
+        return
+      }
+
+      btn.disabled  = true
+      btn.textContent = '…'
+      setPlayer(`<div class="state loading"><div class="spinner"></div>Fetching stream via yt-dlp&hellip;</div>`)
+
+      try {
+        const { videoUrl, audioUrl } = await window.api.getStream(id)
+
+        setPlayer(`<video id="vid" controls autoplay></video>`)
+        const vid = document.getElementById('vid')
+        vid.src = videoUrl
+
+        // If yt-dlp gave separate audio track, attach it via AudioContext
+        if (audioUrl) {
+          const audio = new Audio(audioUrl)
+          vid.muted = true
+          vid.addEventListener('play',  () => audio.play())
+          vid.addEventListener('pause', () => audio.pause())
+          vid.addEventListener('seeked', () => { audio.currentTime = vid.currentTime })
+          audio.play().catch(() => {})
+        }
+
+        vid.play().catch(() => {})
+
+      } catch (err) {
+        const msg = String(err)
+        const notFound = msg.includes('not found') || msg.includes('not recognized') || msg.includes('No such file')
+        setPlayer(`<div class="state error">
+          ${notFound
+            ? '⚠️ yt-dlp not found.<br>Install it with:<br><code style="background:#1a1a1a;padding:2px 5px;border-radius:3px;font-size:10px">winget install yt-dlp</code><br>then restart this app.'
+            : '⚠️ Could not get stream.<br>' + msg.slice(0, 120)
+          }
+        </div>`)
+      }
+
+      btn.disabled    = false
+      btn.textContent = '▶'
+      input.value     = ''
+    }
+
+    document.getElementById('url-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') play()
+    })
+  </script>
+
+</body>
+</html>
