@@ -70,8 +70,8 @@ MIT — see the included LICENSE file.
 
 ## Creator
 
-Armaan Patel
-B.S. in Computer Science
-MBA Candidate
-GitHub: https://github.com/armaan-patel
+Armaan Patel  
+B.S. in Computer Science  
+MBA Candidate  
+GitHub: https://github.com/armaan-patel  
 LinkedIn: https://www.linkedin.com/in/armaan-p/
